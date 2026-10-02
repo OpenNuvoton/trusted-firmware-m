@@ -40,6 +40,25 @@ if(BL2)
         $<$<C_COMPILER_ID:GNU>:${PLATFORM_DIR}/ext/common/gcc/tfm_common_bl2.ld>
         $<$<C_COMPILER_ID:IAR>:${PLATFORM_DIR}/ext/common/iar/tfm_common_bl2.icf>
     )
+
+    # TF-PSA-Crypto for BL2
+    if(MCUBOOT_ENC_IMAGES)
+        target_sources(bl2_crypto
+            PRIVATE
+                ${TF_PSA_CRYPTO_PATH}/drivers/builtin/src/cipher.c
+                ${TF_PSA_CRYPTO_PATH}/drivers/builtin/src/cipher_wrap.c
+                ${TF_PSA_CRYPTO_PATH}/drivers/builtin/src/psa_crypto_cipher.c
+        )
+
+        # MCUBOOT_ENCRYPT_RSA (RSA-OAEP) needs RNG. Override
+        # mbedtls_psa_external_get_random to support it.
+        if(MCUBOOT_ENCRYPT_RSA)
+	    target_sources(bl2
+                PRIVATE
+                    accelerator/mbedtls_crypto_platform.c
+            )
+        endif()
+    endif()
 endif()
 
 #========================= Platform Secure ====================================#
@@ -82,6 +101,8 @@ target_sources(platform_s
         bsp/Library/StdDriver/src/dfmc.c
         bsp/Library/StdDriver/src/rng.c
         services/src/tfm_platform_system.c
+        services/src/tfm_platform_hal_ioctl.c
+        services/src/tfm_platform_secure_guard.c
         uart_stdout.c
         nv_counters.c
         attest_hal.c
@@ -94,6 +115,11 @@ target_compile_options(platform_s
 )
 
 target_compile_definitions(platform_s
+    PUBLIC
+        # Need adjustment for test build
+        $<$<OR:$<BOOL:${TFM_S_REG_TEST}>,$<BOOL:${TFM_NS_REG_TEST}>>:TFM_NVT_REG_TEST>
+        # TFM_S_CRYPTO_TEST_1034 relies on TFM_INTERNAL_TRUSTED_STORAGE_SERVICE
+        $<$<BOOL:${TEST_S_CRYPTO}>:TFM_INTERNAL_TRUSTED_STORAGE_SERVICE>
     PRIVATE
         TFM_OTP_SHARED_BL2_LAYOUT
 )
@@ -131,6 +157,7 @@ if(BL2)
             bsp/Library/StdDriver/src/fmc.c
             bsp/Library/StdDriver/src/dfmc.c
             bsp/Library/StdDriver/src/uart.c
+            bsp/Library/StdDriver/src/rng.c
             uart_stdout.c
             nv_counters.c
     )
@@ -167,9 +194,30 @@ if(NOT PLATFORM_DEFAULT_PROVISIONING)
     endif()
 endif()
 
+if(PLATFORM_DEFAULT_PROVISIONING AND TFM_DUMMY_PROVISIONING)
+    target_compile_definitions(platform_s
+        PUBLIC
+            # System reset request accessible from Secure/Non-secure,
+            # not Secure only
+            TFM_NVT_SYSRESETREQ_S_NS
+        PRIVATE
+            # Partition the memory without real provisioning
+            TFM_NVT_INIT_NSCBA
+            # Clean up DFMC for fresh test environment
+            $<$<OR:$<BOOL:${TFM_S_REG_TEST}>,$<BOOL:${TFM_NS_REG_TEST}>>:TFM_NVT_CLEAN_DFMC>
+    )
+    if(BL2)
+        target_compile_definitions(platform_bl2
+            PRIVATE
+                # Partition Flash/Data Flash without real provisioning
+                TFM_NVT_INIT_NSCBA
+        )
+    endif()
+endif()
+
 #========================= Platform Crypto Keys ===============================#
 
-if(TFM_PARTITION_CRYPTO)
+if(TFM_PARTITION_CRYPTO AND NOT PLATFORM_DEFAULT_CRYPTO_KEYS)
     target_sources(platform_crypto_keys
         PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR}/crypto_keys.c
@@ -225,17 +273,17 @@ if(M3351_CRYPTO_HW_ACCELERATOR)
             PUBLIC
                 CRYPTO_HW_ACCELERATOR
                 PSA_CRYPTO_DRIVER_M3351
-                MCUBOOT_HASH_STORAGE_DIRECTLY
+                #MCUBOOT_HASH_STORAGE_DIRECTLY
         )
         target_compile_definitions(bootutil
             PRIVATE
-                MCUBOOT_HASH_STORAGE_DIRECTLY
+                #MCUBOOT_HASH_STORAGE_DIRECTLY
         )
         target_compile_definitions(bl2_crypto_config
             INTERFACE
                 CRYPTO_HW_ACCELERATOR
                 PSA_CRYPTO_DRIVER_M3351
-                MCUBOOT_HASH_STORAGE_DIRECTLY
+                #MCUBOOT_HASH_STORAGE_DIRECTLY
                 TF_PSA_CRYPTO_ACCELERATOR_CONFIG_FILE="${CMAKE_CURRENT_SOURCE_DIR}/accelerator/tf_psa_crypto_extra_config.h"
         )
         target_include_directories(bl2_crypto_config
@@ -265,6 +313,7 @@ if(NS)
     target_sources(platform_ns
         PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR}/device/source/startup_m3351.c
+            ${CMAKE_CURRENT_SOURCE_DIR}/services/src/tfm_platform_hal_ioctl_api.c
     )
     target_add_scatter_file(platform_ns
         $<$<C_COMPILER_ID:ARMClang>:${CMAKE_CURRENT_SOURCE_DIR}/device/source/armclang/m3351_ns.sct>
@@ -332,3 +381,8 @@ install(DIRECTORY   ${TARGET_PLATFORM_PATH}/tests
 install(FILES       ${TARGET_PLATFORM_PATH}/tfm_builtin_key_ids.h
         DESTINATION ${INSTALL_INTERFACE_INC_DIR})
 
+# Install Platform IOCTL
+install(FILES       ${TARGET_PLATFORM_PATH}/services/include/tfm_platform_hal_ioctl_api.h
+        DESTINATION ${INSTALL_INTERFACE_INC_DIR})
+install(FILES       ${TARGET_PLATFORM_PATH}/services/src/tfm_platform_hal_ioctl_api.c
+        DESTINATION ${INSTALL_INTERFACE_SRC_DIR})

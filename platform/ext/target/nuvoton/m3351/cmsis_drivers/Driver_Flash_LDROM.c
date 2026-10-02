@@ -119,6 +119,10 @@ static int32_t ARM_Flash_LDROM_ProgramData(uint32_t addr, const void *data,
         }
     }
 
+    /* Need to manually maintain cache coherency because Cache and FMC
+     * are separate modules on M3351 series. */
+    CACHE_Flush();
+
     return cnt;
 }
 
@@ -137,6 +141,9 @@ static int32_t ARM_Flash_LDROM_EraseSector(uint32_t addr)
     if (FMC_Erase(FMC_LDROM_BASE + addr) != FMC_OK) {
         return ARM_DRIVER_ERROR;
     }
+    /* Need to manually maintain cache coherency because Cache and FMC
+     * are separate modules on M3351 series. */
+    CACHE_Flush();
     return ARM_DRIVER_OK;
 }
 

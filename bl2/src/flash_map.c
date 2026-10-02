@@ -349,7 +349,7 @@ int flash_area_write(const struct flash_area *area, uint32_t off,
         if (write_size > 0) {
             if (DRV_FLASH_AREA(area)->ProgramData(
                                            area->fa_off + off + src_written_idx,
-                                           src,
+                                           src + src_written_idx,
                                            write_size / data_width) < 0) {
                 return -1;
             }
