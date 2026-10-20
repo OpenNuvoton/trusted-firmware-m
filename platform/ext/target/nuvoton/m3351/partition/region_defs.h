@@ -132,8 +132,18 @@
 
 #ifdef BL2
 /* Bootloader regions */
-#define BL2_CODE_START    (S_ROM_ALIAS(FLASH_AREA_BL2_OFFSET))
-#define BL2_CODE_SIZE     (FLASH_AREA_BL2_SIZE)
+#ifdef M3351_BL2_SIGNED
+/* MKROM (L0) verifies BL2 as an MCUboot-format image: a 1 KB header precedes
+ * the code (VTOR needs 1 KB alignment) and the TLV area follows it.
+ */
+#define BL2_L0_HEADER_SIZE (0x400)
+#define BL2_L0_TLV_SIZE    (0x200)
+#else
+#define BL2_L0_HEADER_SIZE (0x0)
+#define BL2_L0_TLV_SIZE    (0x0)
+#endif
+#define BL2_CODE_START    (S_ROM_ALIAS(FLASH_AREA_BL2_OFFSET + BL2_L0_HEADER_SIZE))
+#define BL2_CODE_SIZE     (FLASH_AREA_BL2_SIZE - BL2_L0_HEADER_SIZE - BL2_L0_TLV_SIZE)
 #define BL2_CODE_LIMIT    (BL2_CODE_START + BL2_CODE_SIZE - 1)
 
 #define BL2_DATA_START    (S_RAM_ALIAS(SBR_SRAM_MAILBOX_SIZE))

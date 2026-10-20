@@ -30,3 +30,11 @@ set(PLATFORM_HAS_FIRMWARE_UPDATE_SUPPORT ON  CACHE BOOL   "Whether the platform 
 set(TFM_PARTITION_FIRMWARE_UPDATE        ON  CACHE BOOL   "Enable firmware update partition")
 set(MCUBOOT_DATA_SHARING                 ON  CACHE BOOL   "Enable Data Sharing")
 
+# MKROM (L0) secure boot of BL2. Requires an SOTP provisioned with the matching
+# ROTPK0 and locked; an unlocked SOTP makes MKROM boot APROM directly, which
+# needs the unsigned BL2 (option OFF).
+set(M3351_BL2_SIGNED                     OFF CACHE BOOL     "Link BL2 at 0x400 and sign it for MKROM secure boot")
+set(M3351_BL2_L0_KEY                     ""  CACHE FILEPATH "ECDSA P-256 private key matching SOTP ROTPK0")
+set(M3351_BL2_L0_VERSION                 "2.3.1+0" CACHE STRING "BL2 image version; MKROM uses build number % 10 as ROTPK index")
+set(M3351_BL2_L0_SECURITY_COUNTER        "0" CACHE STRING   "BL2 security counter checked by MKROM against SOTP FVC")
+

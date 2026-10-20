@@ -16,6 +16,11 @@ target_include_directories(platform_region_defs
         partition
 )
 
+target_compile_definitions(platform_region_defs
+    INTERFACE
+        $<$<BOOL:${M3351_BL2_SIGNED}>:M3351_BL2_SIGNED>
+)
+
 #========================= Platform common defs ===============================#
 
 # Specify the location of platform specific build dependencies.
@@ -40,6 +45,31 @@ if(BL2)
         $<$<C_COMPILER_ID:GNU>:${PLATFORM_DIR}/ext/common/gcc/tfm_common_bl2.ld>
         $<$<C_COMPILER_ID:IAR>:${PLATFORM_DIR}/ext/common/iar/tfm_common_bl2.icf>
     )
+
+    if(M3351_BL2_SIGNED)
+        if(NOT EXISTS "${M3351_BL2_L0_KEY}")
+            message(FATAL_ERROR "M3351_BL2_SIGNED requires M3351_BL2_L0_KEY (key matching SOTP ROTPK0)")
+        endif()
+        # Same format as the MKROM reference images: KEYHASH TLV, protected
+        # SEC_CNT only, no padding or trailer.
+        add_custom_command(
+            OUTPUT ${CMAKE_BINARY_DIR}/bin/bl2_signed.bin
+            DEPENDS bl2_bin ${M3351_BL2_L0_KEY}
+            COMMAND ${Python3_EXECUTABLE} -m imgtool.main sign
+                    -k ${M3351_BL2_L0_KEY}
+                    --public-key-format hash
+                    --align 4
+                    -v ${M3351_BL2_L0_VERSION}
+                    -H 0x400 --pad-header
+                    -s ${M3351_BL2_L0_SECURITY_COUNTER}
+                    -S 0x10000
+                    ${CMAKE_BINARY_DIR}/bin/bl2.bin
+                    ${CMAKE_BINARY_DIR}/bin/bl2_signed.bin
+        )
+        add_custom_target(bl2_signed_bin ALL
+            DEPENDS ${CMAKE_BINARY_DIR}/bin/bl2_signed.bin
+        )
+    endif()
 endif()
 
 #========================= Platform Secure ====================================#
