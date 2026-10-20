@@ -27,6 +27,18 @@
 #define TFM_NS_PARTITION_ID                  MAPPED_TZ_NS_AGENT_DEFAULT_CLIENT_ID
 
 #define IAK_KDF_LABEL "NUVOTON_M3351_IAK_KDF_V1"
+#define IAK_KDF_OUT_BITS     256u
+#define IAK_DERIVE_MAX_TRIES 16u
+
+#ifdef TFM_PARTITION_INITIAL_ATTESTATION
+/* Order n of NIST P-256 minus 2, big-endian (FIPS 186-5 A.2.2 bound). */
+static const uint8_t p256_n_minus_2[32] = {
+    0xFF, 0xFF, 0xFF, 0xFF, 0x00, 0x00, 0x00, 0x00,
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xBC, 0xE6, 0xFA, 0xAD, 0xA7, 0x17, 0x9E, 0x84,
+    0xF3, 0xB9, 0xCA, 0xC2, 0xFC, 0x63, 0x25, 0x4F
+};
+#endif
 
 static uint8_t s_huk_buf[32];
 static bool s_huk_loaded = false;
@@ -123,6 +135,73 @@ static enum tfm_plat_err_t tfm_plat_get_huk(const void *ctx,
 }
 
 #ifdef TFM_PARTITION_INITIAL_ATTESTATION
+/* Returns 1 if a > b (big-endian, equal length), without early exit. */
+static uint32_t be_greater_than(const uint8_t *a, const uint8_t *b, size_t len)
+{
+    uint32_t gt = 0;
+    uint32_t eq = 1;
+    size_t i;
+
+    for (i = 0; i < len; i++) {
+        uint32_t x = a[i];
+        uint32_t y = b[i];
+
+        gt |= eq & ((y - x) >> 31);
+        eq &= ((x ^ y) - 1u) >> 31;
+    }
+    return gt;
+}
+
+static void be_add_one(uint8_t *x, size_t len)
+{
+    uint32_t carry = 1;
+    size_t i = len;
+
+    while (i-- > 0) {
+        uint32_t v = (uint32_t)x[i] + carry;
+
+        x[i] = (uint8_t)v;
+        carry = v >> 8;
+    }
+}
+
+/*
+ * IAK = ECDSA P-256 private key d derived from HUK:
+ *   c_i = KDF(HUK, i) = HMAC-SHA-256(HUK, [i]_32 || Label || 0x00 || [L]_32)
+ *         (NIST SP 800-108r1 counter-mode KDF, single block, L = 256)
+ *   FIPS 186-5 Appendix A.2.2 (rejection sampling):
+ *         if c_i > n - 2, retry with i + 1; otherwise d = c_i + 1.
+ */
+static enum tfm_plat_err_t derive_iak_scalar(const uint8_t *huk, uint8_t *d)
+{
+    uint8_t msg[4 + sizeof(IAK_KDF_LABEL) - 1 + 1 + 4];
+    const size_t label_len = sizeof(IAK_KDF_LABEL) - 1;
+    uint32_t i;
+
+    for (i = 1; i <= IAK_DERIVE_MAX_TRIES; i++) {
+        msg[0] = (uint8_t)(i >> 24);
+        msg[1] = (uint8_t)(i >> 16);
+        msg[2] = (uint8_t)(i >> 8);
+        msg[3] = (uint8_t)i;
+        memcpy(&msg[4], IAK_KDF_LABEL, label_len);
+        msg[4 + label_len] = 0x00;
+        msg[5 + label_len] = (uint8_t)(IAK_KDF_OUT_BITS >> 24);
+        msg[6 + label_len] = (uint8_t)(IAK_KDF_OUT_BITS >> 16);
+        msg[7 + label_len] = (uint8_t)(IAK_KDF_OUT_BITS >> 8);
+        msg[8 + label_len] = (uint8_t)IAK_KDF_OUT_BITS;
+
+        hmac_sha256(huk, 32, msg, sizeof(msg), d);
+
+        if (!be_greater_than(d, p256_n_minus_2, sizeof(p256_n_minus_2))) {
+            be_add_one(d, 32);
+            return TFM_PLAT_ERR_SUCCESS;
+        }
+    }
+
+    memset(d, 0, 32);
+    return TFM_PLAT_ERR_SYSTEM_ERR;
+}
+
 static enum tfm_plat_err_t tfm_plat_get_iak(const void *ctx,
                                             uint8_t *buf, size_t buf_len,
                                             size_t *key_len,
@@ -147,16 +226,18 @@ static enum tfm_plat_err_t tfm_plat_get_iak(const void *ctx,
     };
     memcpy(buf, s_dummy_iak, 32);
 #else
+    enum tfm_plat_err_t err;
+
     load_huk_from_sram();
 
-    /* Derive IAK private key scalar (32 bytes) from HUK using HMAC-SHA256 */
-    hmac_sha256(s_huk_buf, 32,
-                (const uint8_t *)IAK_KDF_LABEL,
-                sizeof(IAK_KDF_LABEL) - 1,
-                buf);
+    err = derive_iak_scalar(s_huk_buf, buf);
 
     /* Zeroize local copy of HUK now that all keys are derived */
     memset(s_huk_buf, 0, sizeof(s_huk_buf));
+
+    if (err != TFM_PLAT_ERR_SUCCESS) {
+        return err;
+    }
 #endif
 
     *key_len = 32;
