@@ -54,7 +54,7 @@ if(BL2)
         # SEC_CNT only, no padding or trailer.
         add_custom_command(
             OUTPUT ${CMAKE_BINARY_DIR}/bin/bl2_signed.bin
-            DEPENDS bl2_bin ${M3351_BL2_L0_KEY}
+            DEPENDS bl2_bin ${CMAKE_BINARY_DIR}/bin/bl2.bin ${M3351_BL2_L0_KEY}
             COMMAND ${Python3_EXECUTABLE} -m imgtool.main sign
                     -k ${M3351_BL2_L0_KEY}
                     --public-key-format hash

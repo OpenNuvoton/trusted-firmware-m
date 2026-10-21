@@ -22,6 +22,7 @@
  *
  * APROM:
  * 0x0000_0000 BL2 - MCUBoot (64 KiB)
+ * 0x0001_E000 Scratch area (8 KiB)
  * 0x0002_0000 Secure image primary (192 KiB)
  * 0x0005_0000 Secure image secondary (192 KiB)
  * 0x0008_0000 Non-secure image primary (256 KiB)
@@ -31,9 +32,6 @@
  * 0x0F21_0000 Protected Storage (24 KiB)
  * 0x0F21_6000 Internal Trusted Storage (24 KiB)
  * 0x0F21_C000 OTP/NV counters primary and backup (16 KiB)
- *
- * LDROM:
- * 0x0F10_2000 Scratch area (8 KiB)
  *
  */
 
@@ -126,9 +124,13 @@
 #define FLASH_AREA_3_ID            (FLASH_AREA_2_ID + 1)
 #define FLASH_AREA_3_OFFSET        (0xC0000)
 #define FLASH_AREA_3_SIZE          (FLASH_NS_PARTITION_SIZE)
-/* Scratch area */
+/* Scratch area: kept in APROM (unused gap between BL2 and the Secure image).
+ * MKROM secure boot searches for a signed image from the LDROM base upwards, and
+ * after a swap the scratch sector holds an image header; in LDROM that header
+ * would be found before BL2 and fail the L0 verification.
+ */
 #define FLASH_AREA_SCRATCH_ID      (FLASH_AREA_3_ID + 1)
-#define FLASH_AREA_SCRATCH_OFFSET  (0x2000)
+#define FLASH_AREA_SCRATCH_OFFSET  (0x1E000)
 #define FLASH_AREA_SCRATCH_SIZE    (0x2000)
 /* The maximum number of status entries supported by the bootloader. */
 #define MCUBOOT_STATUS_MAX_ENTRIES (FLASH_MAX_PARTITION_SIZE / \
@@ -164,10 +166,7 @@
  * Name is defined in flash driver file: Driver_Flash.c
  */
 #define FLASH_DEV_NAME Driver_FLASH0
-/* LDROM scratch is exposed by a distinct CMSIS Flash driver. */
-#define FLASH_DEV_NAME_SCRATCH Driver_FLASH1
-#define FLASH_DEVICE_ID_SCRATCH (FLASH_DEVICE_ID + 1)
-#define FLASH_DRIVER_LIST {&Driver_FLASH0, &Driver_FLASH1}
+#define FLASH_DRIVER_LIST {&Driver_FLASH0}
 /* Smallest flash programmable unit in bytes */
 #define TFM_HAL_FLASH_PROGRAM_UNIT       (0x8)
 
