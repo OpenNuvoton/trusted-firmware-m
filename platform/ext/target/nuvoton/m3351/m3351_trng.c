@@ -63,20 +63,14 @@ int32_t m3351_trng_read(uint8_t *out, size_t len)
     size_t done = 0U;
     size_t n;
     int32_t ret = -1;
-    uint32_t relock;
 
     if (out == NULL) {
         return -1;
     }
 
-    /* TRNG_CTL is write-protected by SYS_REGLCTL: while locked, writes
-     * (including START) are silently ignored and DVIF never sets.
+    /* TRNG_CTL is write-protected by SYS_REGLCTL; the platform keeps the
+     * protected registers unlocked (see Reset_Handler_PreInit()).
      */
-    relock = SYS_IsRegLocked();
-    if (relock != 0UL) {
-        SYS_UnlockReg();
-    }
-
     if (trng_wait_ready() != 0) {
         goto exit;
     }
@@ -99,9 +93,6 @@ int32_t m3351_trng_read(uint8_t *out, size_t len)
     ret = 0;
 
 exit:
-    if (relock != 0UL) {
-        SYS_LockReg();
-    }
     memset(blk, 0, sizeof(blk));
     if (ret != 0) {
         memset(out, 0, len);

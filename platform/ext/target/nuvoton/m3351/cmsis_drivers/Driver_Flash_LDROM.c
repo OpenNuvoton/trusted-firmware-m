@@ -57,7 +57,6 @@ static int32_t ARM_Flash_LDROM_Initialize(ARM_Flash_SignalEvent_t cb_event)
 {
     (void)cb_event;
 
-    SYS_UnlockReg();
     FMC_Open();
     FMC_ENABLE_LD_UPDATE();
 
@@ -102,7 +101,6 @@ static int32_t ARM_Flash_LDROM_ProgramData(uint32_t addr, const void *data,
         return ARM_DRIVER_ERROR_PARAMETER;
     }
 
-    SYS_UnlockReg();
     FMC_Open();
     FMC_ENABLE_LD_UPDATE();
     FMC->ISPSTS |= FMC_ISPSTS_ISPFF_Msk;
@@ -129,7 +127,6 @@ static int32_t ARM_Flash_LDROM_EraseSector(uint32_t addr)
         return ARM_DRIVER_ERROR_PARAMETER;
     }
 
-    SYS_UnlockReg();
     FMC_Open();
     FMC_ENABLE_LD_UPDATE();
     FMC->ISPSTS |= FMC_ISPSTS_ISPFF_Msk;
@@ -144,7 +141,6 @@ static int32_t ARM_Flash_LDROM_EraseChip(void)
 {
     uint32_t addr;
 
-    SYS_UnlockReg();
     FMC_Open();
     FMC_ENABLE_LD_UPDATE();
 

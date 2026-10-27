@@ -155,9 +155,7 @@ void m3351_crypto_native_init(void)
     CLK_EnableModuleClock(CRPT_MODULE);
 
     /* Reset CRYPTO module */
-    SYS_UnlockReg();
     SYS_ResetModule(CRPT_RST);
-    SYS_LockReg();
 }
 
 void m3351_crypto_native_free(void)

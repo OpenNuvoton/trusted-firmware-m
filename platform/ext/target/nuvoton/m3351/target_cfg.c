@@ -457,7 +457,6 @@ int32_t mpc_init_cfg(void)
         return TFM_PLAT_ERR_SYSTEM_ERR;
     }
 
-    SYS_UnlockReg();
 
     SCU->PNSSET[0] = SCU_INIT_PNSSET0_VAL;
     SCU->PNSSET[1] = SCU_INIT_PNSSET1_VAL;

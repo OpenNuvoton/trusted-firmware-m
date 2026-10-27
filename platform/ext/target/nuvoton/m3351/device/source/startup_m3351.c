@@ -375,7 +375,10 @@ __WEAK void Reset_Handler_PreInit(void)
        so initialize it manually to ensure correct timeout checks. */
     SystemCoreClock = __HSI;
     /* Clock Setting is only available in secure mode */
-    /* Unlock protected registers */
+    /* Unlock protected registers. They stay unlocked for the lifetime of the
+     * Secure image: the platform drivers (FMC/DFMC, CRYPTO reset, TRNG) write
+     * protected registers at run time and do not unlock them again.
+     */
     SYS_UnlockReg();
     /* Set PCLK0 to HCLK/2 */
     CLK_SET_PCLK0DIV(CLK_PCLKDIV_APB0DIV_DIV2);
@@ -385,8 +388,6 @@ __WEAK void Reset_Handler_PreInit(void)
     (void)CLK_SetCoreClock(FREQ_144MHZ);
     /* Update System Core Clock */
     SystemCoreClockUpdate();
-    /* Lock protected registers */
-    SYS_LockReg();
 #endif
 }
 

@@ -55,7 +55,6 @@ static int32_t ARM_Flash_DFMC_Initialize(ARM_Flash_SignalEvent_t cb_event)
 {
     (void)cb_event;
 
-    SYS_UnlockReg();
     DFMC_Open();
     DFMC_ENABLE_UPDATE();
 
@@ -83,7 +82,6 @@ static int32_t ARM_Flash_DFMC_ReadData(uint32_t addr, void *data, uint32_t cnt)
         return ARM_DRIVER_ERROR_PARAMETER;
     }
 
-    SYS_UnlockReg();
     DFMC_ENABLE_UPDATE();
     for (index = 0; index < cnt; index++) {
         dest[index] = DFMC_Read(DFMC_DATA_FLASH_BASE + addr + (index * sizeof(uint32_t)));
@@ -107,7 +105,6 @@ static int32_t ARM_Flash_DFMC_ProgramData(uint32_t addr, const void *data,
 
     for (index = 0; index < byte_count; index += sizeof(uint32_t)) {
         memcpy(&value, bytes + index, sizeof(value));
-        SYS_UnlockReg();
         DFMC_ENABLE_UPDATE();
         if (DFMC_Write(DFMC_DATA_FLASH_BASE + addr + index, value) != 0) {
             return ARM_DRIVER_ERROR;
@@ -124,7 +121,6 @@ static int32_t ARM_Flash_DFMC_EraseSector(uint32_t addr)
         return ARM_DRIVER_ERROR_PARAMETER;
     }
 
-    SYS_UnlockReg();
     DFMC_ENABLE_UPDATE();
     return DFMC_Erase(DFMC_DATA_FLASH_BASE + addr) == 0 ?
            ARM_DRIVER_OK : ARM_DRIVER_ERROR;

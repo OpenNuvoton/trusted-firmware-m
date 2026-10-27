@@ -61,7 +61,12 @@ void SystemCoreClockUpdate(void)
 //__attribute__((constructor))
 void SystemInit(void)
 {
-#if !defined(DOMAIN_NS) || (DOMAIN_NS == 0)
+    /* Secure images built with CMSE already unlocked the protected registers
+     * in Reset_Handler_PreInit(); BL2 (no CMSE) does it here. They are kept
+     * unlocked afterwards.
+     */
+#if (!defined(DOMAIN_NS) || (DOMAIN_NS == 0)) && \
+    !(defined(__ARM_FEATURE_CMSE) && (__ARM_FEATURE_CMSE == 3U))
     SYS_UnlockReg();
 #endif
 
