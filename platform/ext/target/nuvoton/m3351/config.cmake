@@ -38,3 +38,7 @@ set(M3351_BL2_L0_KEY                     ""  CACHE FILEPATH "ECDSA P-256 private
 set(M3351_BL2_L0_VERSION                 "2.3.1+0" CACHE STRING "BL2 image version; MKROM uses build number % 10 as ROTPK index")
 set(M3351_BL2_L0_SECURITY_COUNTER        "0" CACHE STRING   "BL2 security counter checked by MKROM against SOTP FVC")
 
+# TRNG (NRBG) as a true entropy source of the TF-PSA-Crypto CTR_DRBG, in
+# addition to the NV seed.
+set(M3351_TRNG_ENTROPY                   ON  CACHE BOOL     "Use the M3351 TRNG as CTR_DRBG entropy source (MBEDTLS_PSA_DRIVER_GET_ENTROPY)")
+

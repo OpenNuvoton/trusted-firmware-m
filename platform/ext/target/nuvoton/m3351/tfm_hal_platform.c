@@ -12,6 +12,7 @@
 #include "uart_stdout.h"
 #include "rng.h"
 #include "clk.h"
+#include "m3351_trng.h"
 
 #define BOOT_SEED_SIZE 32
 uint8_t g_boot_seed[BOOT_SEED_SIZE];
@@ -89,7 +90,7 @@ int32_t tfm_hal_random_generate(uint8_t *rand, size_t size)
         return TFM_HAL_ERROR_INVALID_INPUT;
     }
 
-    if (RNG_EntropyPoll(rand, (int32_t)size) != (int32_t)size) {
+    if (m3351_trng_read(rand, size) != 0) {
         return TFM_HAL_ERROR_GENERIC;
     }
 

@@ -25,6 +25,16 @@ extern "C" {
 #define MBEDTLS_PSA_ACCEL_ALG_CBC_PKCS7
 #define MBEDTLS_PSA_ACCEL_ALG_CTR
 
+/* Hardware TRNG (m3351_entropy.c) as the true entropy source of the
+ * CTR_DRBG, in addition to the NV seed. Enabled by the M3351_TRNG_ENTROPY
+ * platform option. BL2 shares this file but uses
+ * MBEDTLS_PSA_CRYPTO_EXTERNAL_RNG, which excludes an entropy source.
+ */
+#if defined(M3351_TRNG_ENTROPY) && !defined(MBEDTLS_PSA_CRYPTO_EXTERNAL_RNG)
+#define MBEDTLS_PSA_DRIVER_GET_ENTROPY
+#undef MBEDTLS_ENTROPY_NO_SOURCES_OK
+#endif
+
 #ifdef __cplusplus
 }
 #endif

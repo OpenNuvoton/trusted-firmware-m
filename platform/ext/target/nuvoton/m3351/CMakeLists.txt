@@ -111,6 +111,8 @@ target_sources(platform_s
         bsp/Library/StdDriver/src/fmc.c
         bsp/Library/StdDriver/src/dfmc.c
         bsp/Library/StdDriver/src/rng.c
+        m3351_trng.c
+        $<$<AND:$<BOOL:${TFM_PARTITION_CRYPTO}>,$<BOOL:${M3351_TRNG_ENTROPY}>>:${CMAKE_CURRENT_SOURCE_DIR}/m3351_entropy.c>
         services/src/tfm_platform_system.c
         uart_stdout.c
         nv_counters.c
@@ -126,6 +128,12 @@ target_compile_options(platform_s
 target_compile_definitions(platform_s
     PRIVATE
         TFM_OTP_SHARED_BL2_LAYOUT
+)
+
+# Read by accelerator/tf_psa_crypto_extra_config.h in every TF-PSA-Crypto target
+target_compile_definitions(tfm_config
+    INTERFACE
+        $<$<BOOL:${M3351_TRNG_ENTROPY}>:M3351_TRNG_ENTROPY>
 )
 
 target_sources(tfm_sprt
