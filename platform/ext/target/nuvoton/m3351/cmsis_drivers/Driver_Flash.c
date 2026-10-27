@@ -241,15 +241,27 @@ static int32_t ARM_Flash_ProgramData(uint32_t addr, const void *data, uint32_t c
     for (i = 0; i < byte_count; i += 8)
     {
         uint32_t u32Data0, u32Data1;
-        uint32_t vaddr;
 
         memcpy(&u32Data0, pu8 + i, sizeof(uint32_t));
         memcpy(&u32Data1, pu8 + i + 4, sizeof(uint32_t));
 
         if (FMC_Write8Bytes(start_addr + i, u32Data0, u32Data1) != FMC_OK)
         {
+            CACHE_Flush();
             return ARM_DRIVER_ERROR;
         }
+    }
+
+    /* ISP writes bypass the CACHE: invalidate it before reading back */
+    CACHE_Flush();
+
+    for (i = 0; i < byte_count; i += 8)
+    {
+        uint32_t u32Data0, u32Data1;
+        uint32_t vaddr;
+
+        memcpy(&u32Data0, pu8 + i, sizeof(uint32_t));
+        memcpy(&u32Data1, pu8 + i + 4, sizeof(uint32_t));
 
         vaddr = start_addr + i;
         if (vaddr >= SCU->FNSADDR)
@@ -285,9 +297,11 @@ static int32_t ARM_Flash_EraseSector(uint32_t addr)
 
     if (FMC_Erase(start_addr) != FMC_OK)
     {
+        CACHE_Flush();
         return ARM_DRIVER_ERROR;
     }
 
+    CACHE_Flush();
     return ARM_DRIVER_OK;
 }
 
@@ -309,6 +323,7 @@ static int32_t ARM_Flash_EraseChip(void)
             addr += FLASH0_DEV->data->sector_size;
             rc = ARM_DRIVER_OK;
         }
+        CACHE_Flush();
     }
     return rc;
 }
