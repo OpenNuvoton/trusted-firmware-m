@@ -42,3 +42,17 @@ set(M3351_BL2_L0_SECURITY_COUNTER        "0" CACHE STRING   "BL2 security counte
 # addition to the NV seed.
 set(M3351_TRNG_ENTROPY                   ON  CACHE BOOL     "Use the M3351 TRNG as CTR_DRBG entropy source (MBEDTLS_PSA_DRIVER_GET_ENTROPY)")
 
+# Update image confidentiality: S and NS images are encrypted with a random
+# AES-128-CTR key per image. The key is protected with ECIES-P256 (ECDH +
+# HKDF-SHA256 + HMAC-SHA256 + AES-128-CTR): imgtool encrypts with the public
+# key, BL2 holds the private key. MCUboot has a single decryption key, so S
+# and NS share it. The keys in the tree are for development only; production
+# builds must pass their own MCUBOOT_KEY_ENC / M3351_ENC_PRIV_KEY pair.
+set(MCUBOOT_ENC_IMAGES                   ON  CACHE BOOL     "Enable image encryption (AES)")
+set(MCUBOOT_ENCRYPT_EC256                ON  CACHE BOOL     "Use ECIES-P256 for encryption key exchange")
+set(MCUBOOT_ENC_KEY_LEN                  128 CACHE STRING   "Length of the AES key for encrypting images")
+set(MCUBOOT_KEY_ENC    ${CMAKE_CURRENT_LIST_DIR}/keys/enc-ec256-pub-dev.pem  CACHE FILEPATH "ECIES-P256 public key used to encrypt the S image")
+set(MCUBOOT_KEY_ENC_NS ${MCUBOOT_KEY_ENC}                                    CACHE FILEPATH "ECIES-P256 public key used to encrypt the NS image")
+set(M3351_ENC_PRIV_KEY ${CMAKE_CURRENT_LIST_DIR}/keys/enc-ec256-priv-dev.pem CACHE FILEPATH "ECIES-P256 private key built into BL2 to decrypt images")
+set(PLATFORM_DEFAULT_IMAGE_ENCRYPTION    OFF CACHE BOOL     "Whether to use platform-specific code encryption keys" FORCE)
+

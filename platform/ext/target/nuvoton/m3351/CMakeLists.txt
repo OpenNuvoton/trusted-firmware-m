@@ -188,6 +188,32 @@ if(BL2)
             ${PLATFORM_DIR}/..
             ../common/native_drivers
     )
+
+    if(MCUBOOT_ENC_IMAGES AND MCUBOOT_ENCRYPT_EC256)
+        set(M3351_ENC_KEY_SRC ${CMAKE_BINARY_DIR}/generated/platform/m3351_enc_key.c)
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+                     ${CMAKE_CURRENT_SOURCE_DIR}/keys/gen_enc_key.py ${M3351_ENC_PRIV_KEY}
+                     ${MCUBOOT_KEY_ENC} ${MCUBOOT_KEY_ENC_NS})
+        execute_process(
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/keys/gen_enc_key.py
+                    ${M3351_ENC_PRIV_KEY} ${M3351_ENC_KEY_SRC}
+                    --check-pub ${MCUBOOT_KEY_ENC} --check-pub ${MCUBOOT_KEY_ENC_NS}
+            RESULT_VARIABLE M3351_ENC_KEY_RESULT
+        )
+        if(NOT M3351_ENC_KEY_RESULT EQUAL 0)
+            message(FATAL_ERROR "Failed to generate the image decryption key from ${M3351_ENC_PRIV_KEY}")
+        endif()
+        target_sources(bl2
+            PRIVATE
+                ${CMAKE_CURRENT_SOURCE_DIR}/bl2_image_enc.c
+                ${M3351_ENC_KEY_SRC}
+        )
+        target_include_directories(bl2
+            PRIVATE
+                ${CMAKE_CURRENT_SOURCE_DIR}/accelerator
+                ${TF_PSA_CRYPTO_PATH}/drivers/p256-m
+        )
+    endif()
 endif()
 
 #========================= Platform Provisioning ==============================#
@@ -259,21 +285,23 @@ if(M3351_CRYPTO_HW_ACCELERATOR)
             PUBLIC
                 ${CMAKE_CURRENT_SOURCE_DIR}/accelerator
         )
+        # Encrypted images are decrypted chunk by chunk while hashed, so the
+        # image cannot be hashed directly from the memory mapped flash.
         target_compile_definitions(platform_bl2
             PUBLIC
                 CRYPTO_HW_ACCELERATOR
                 PSA_CRYPTO_DRIVER_M3351
-                MCUBOOT_HASH_STORAGE_DIRECTLY
+                $<$<NOT:$<BOOL:${MCUBOOT_ENC_IMAGES}>>:MCUBOOT_HASH_STORAGE_DIRECTLY>
         )
         target_compile_definitions(bootutil
             PRIVATE
-                MCUBOOT_HASH_STORAGE_DIRECTLY
+                $<$<NOT:$<BOOL:${MCUBOOT_ENC_IMAGES}>>:MCUBOOT_HASH_STORAGE_DIRECTLY>
         )
         target_compile_definitions(bl2_crypto_config
             INTERFACE
                 CRYPTO_HW_ACCELERATOR
                 PSA_CRYPTO_DRIVER_M3351
-                MCUBOOT_HASH_STORAGE_DIRECTLY
+                $<$<NOT:$<BOOL:${MCUBOOT_ENC_IMAGES}>>:MCUBOOT_HASH_STORAGE_DIRECTLY>
                 TF_PSA_CRYPTO_ACCELERATOR_CONFIG_FILE="${CMAKE_CURRENT_SOURCE_DIR}/accelerator/tf_psa_crypto_extra_config.h"
         )
         target_include_directories(bl2_crypto_config
