@@ -61,13 +61,21 @@ void SystemCoreClockUpdate(void)
 //__attribute__((constructor))
 void SystemInit(void)
 {
-    /* Secure images built with CMSE already unlocked the protected registers
-     * in Reset_Handler_PreInit(); BL2 (no CMSE) does it here. They are kept
-     * unlocked afterwards.
-     */
 #if (!defined(DOMAIN_NS) || (DOMAIN_NS == 0)) && \
     !(defined(__ARM_FEATURE_CMSE) && (__ARM_FEATURE_CMSE == 3U))
+    /* BL2 (built without CMSE, Reset_Handler_PreInit() is not called):
+     * unlock the protected registers and run HCLK from the PLL at 144 MHz,
+     * as the Secure image does in Reset_Handler_PreInit(). MKROM hands over
+     * with HCLK = PLL/4 and the flash access cycle set for < 25 MHz.
+     * The protected registers are kept unlocked afterwards.
+     */
+    /* Called before scatter-loading: set the timeout base used by the CLK driver */
+    SystemCoreClock = __HSI;
     SYS_UnlockReg();
+    CLK_SET_PCLK0DIV(CLK_PCLKDIV_APB0DIV_DIV2);
+    CLK_SET_PCLK1DIV(CLK_PCLKDIV_APB1DIV_DIV2);
+    (void)CLK_SetCoreClock(FREQ_144MHZ);
+    SystemCoreClockUpdate();
 #endif
 
 #if defined (__VTOR_PRESENT) && (__VTOR_PRESENT == 1U)
@@ -79,10 +87,6 @@ void SystemInit(void)
 #endif
 
 #if defined(BL2)
-    /* Enable PLL */
-    CLK->PLLCTL ^= CLK_PLLCTL_PD_Msk;
-    CLK->CLKSEL0 = (CLK->CLKSEL0 & ~CLK_CLKSEL0_HCLKSEL_Msk) | CLK_CLKSEL0_HCLKSEL_PLL;
-
     /* Init UART0 to non-secure region */
     SCU_SET_PNSSET(UART0_Attr);
 #endif
