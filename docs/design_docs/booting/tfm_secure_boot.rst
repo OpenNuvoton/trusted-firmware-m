@@ -435,6 +435,18 @@ MCUBoot related compile time switches can be set by cmake variables.
         DO NOT use the ``enc-rsa2048-pub.pem`` key in production code, it is
         exclusively for testing!
 
+- MCUBOOT_ENCRYPT_EC256 (default: False):
+    - **True:** With ``MCUBOOT_ENC_IMAGES``, the image AES key is protected with
+      ECIES-P256 (ECDH, HKDF-SHA256, HMAC-SHA256 and AES-CTR). The images are
+      encrypted with the public key ``MCUBOOT_KEY_ENC`` / ``MCUBOOT_KEY_ENC_NS``
+      (default: ``enc-ec256-pub.pem`` of the MCUBoot repository) and BL2 holds
+      the matching private key. The thin PSA Crypto core used by BL2 provides
+      neither ECDH nor HKDF, so the platform provides ``boot_decrypt_key()``,
+      the ``bootutil_enc_key`` private key and the AES-CTR functions declared
+      in ``bootutil/crypto/aes_ctr_psa.h`` (see ``nuvoton/m3351``).
+    - **False:** The key wrapping is selected by ``MCUBOOT_ENCRYPT_RSA`` or
+      ``MCUBOOT_ENCRYPT_KW``.
+
 Image versioning
 ================
 An image version number is written to its header by one of the Python scripts,

@@ -157,6 +157,11 @@ config MCUBOOT_ENCRYPT_KW
     default n
     depends on MCUBOOT_ENC_IMAGES
 
+config MCUBOOT_ENCRYPT_EC256
+    bool "Use ECIES-P256 for encryption key exchange"
+    default n
+    depends on MCUBOOT_ENC_IMAGES
+
 config MCUBOOT_BOOTSTRAP
     bool "Support initial state with empty primary slot and images installed from secondary slots"
     default n

@@ -40,6 +40,7 @@ set(MCUBOOT_ENC_IMAGES                  OFF         CACHE BOOL      "Enable imag
 set(MCUBOOT_ENC_KEY_LEN                 128         CACHE STRING    "Length of the AES key for encrypting images")
 set(MCUBOOT_ENCRYPT_RSA                 OFF         CACHE BOOL      "Use RSA-OAEP for encryption key wrapping")
 set(MCUBOOT_ENCRYPT_KW                  OFF         CACHE BOOL      "Use AES-KW for encryption key wrapping")
+set(MCUBOOT_ENCRYPT_EC256               OFF         CACHE BOOL      "Use ECIES-P256 for encryption key exchange")
 set(MCUBOOT_BOOTSTRAP                   OFF         CACHE BOOL      "Support initial state with empty primary slot and images installed from secondary slots")
 set(MCUBOOT_FIH_PROFILE                 OFF         CACHE STRING    "Fault injection hardening profile [OFF, LOW, MEDIUM, HIGH]")
 set(MCUBOOT_USE_PSA_CRYPTO              ON          CACHE BOOL      "The crypto abstraction layer must use PSA Crypto APIs")

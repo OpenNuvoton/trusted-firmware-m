@@ -1,0 +1,46 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WSChang0 <wschang0@nuvoton.com>
+Date: Wed, 28 Oct 2026 13:47:48 +0800
+Subject: [PATCH] bootutil: Let PSA builds provide the ECIES key decryption
+
+With MCUBOOT_USE_PSA_CRYPTO, encrypted.c built boot_decrypt_key() for
+ECIES-P256/X25519 on the mbedTLS/TinyCrypt helpers (ecdh_p256.h,
+hmac_sha256.h and crypto/common.h with mbedtls/version.h), which are not
+available with the PSA backend and TF-PSA-Crypto. Exclude that code for
+PSA builds, as already done for Zephyr's PSA configurations, so that
+encrypted_psa.c or the integrating project provides it.
+---
+ boot/bootutil/src/encrypted.c | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/boot/bootutil/src/encrypted.c b/boot/bootutil/src/encrypted.c
+index 9f86bb4..9615e9b 100644
+--- a/boot/bootutil/src/encrypted.c
++++ b/boot/bootutil/src/encrypted.c
+@@ -42,7 +42,9 @@
+ #include "bootutil/image.h"
+ #include "bootutil/enc_key.h"
+ #include "bootutil/sign_key.h"
++#if !defined(MCUBOOT_USE_PSA_CRYPTO)
+ #include "bootutil/crypto/common.h"
++#endif
+ #include "bootutil/bootutil_log.h"
+ 
+ BOOT_LOG_MODULE_DECLARE(mcuboot);
+@@ -50,7 +52,12 @@ BOOT_LOG_MODULE_DECLARE(mcuboot);
+ #include "bootutil_priv.h"
+ 
+ /* NOUP Fixme:  */
+-#if !defined(CONFIG_BOOT_ED25519_PSA) && !defined(CONFIG_BOOT_ECDSA_PSA)
++/* With MCUBOOT_USE_PSA_CRYPTO the ECIES key decryption is provided by
++ * encrypted_psa.c or by the integrating project.
++ */
++#if !defined(CONFIG_BOOT_ED25519_PSA) && !defined(CONFIG_BOOT_ECDSA_PSA) && \
++    !(defined(MCUBOOT_USE_PSA_CRYPTO) && \
++      (defined(MCUBOOT_ENCRYPT_EC256) || defined(MCUBOOT_ENCRYPT_X25519)))
+ #if defined(MCUBOOT_ENCRYPT_EC256) || defined(MCUBOOT_ENCRYPT_X25519)
+ #if defined(_compare)
+ static inline int bootutil_constant_time_compare(const uint8_t *a, const uint8_t *b, size_t size)
+-- 
+2.54.0.windows.1
+

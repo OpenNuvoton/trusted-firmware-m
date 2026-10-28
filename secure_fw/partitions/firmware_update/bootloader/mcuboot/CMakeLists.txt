@@ -44,4 +44,6 @@ target_compile_definitions(tfm_psa_rot_partition_fwu
         MCUBOOT_${MCUBOOT_UPGRADE_STRATEGY}
         $<$<BOOL:${MCUBOOT_DIRECT_XIP_REVERT}>:MCUBOOT_DIRECT_XIP_REVERT>
         FWU_MCUBOOT_BOOTLOADER_LIB
+        # MCUboot headers select their crypto backend types from this
+        $<$<BOOL:${MCUBOOT_ENC_IMAGES}>:MCUBOOT_USE_PSA_CRYPTO>
 )
