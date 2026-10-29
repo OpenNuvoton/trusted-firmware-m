@@ -219,14 +219,18 @@ static int m3351_sha_dma_cascade(m3351_native_sha_ctx_t *ctx, uint32_t saddr, ui
 {
     CRYPTO->HMAC_SADDR = saddr;
     CRYPTO->HMAC_DMACNT = dmacnt;
+    CRYPTO->HMAC_FBADDR = (uint32_t)&ctx->fdbk[0];
 
+    /* The state of this context is saved to / restored from ctx->fdbk, so
+     * other contexts may use the engine between two calls.
+     */
     if (ctx->first) {
-        CRYPTO->HMAC_CTL = ctx->ctl | CRYPTO_HMAC_CTL_START_Msk |
-                           CRYPTO_HMAC_CTL_DMACSCAD_Msk | CRYPTO_HMAC_CTL_DMAFIRST_Msk;
+        CRYPTO->HMAC_CTL = ctx->ctl | CRYPTO_HMAC_CTL_START_Msk | CRYPTO_HMAC_CTL_DMACSCAD_Msk |
+                           CRYPTO_HMAC_CTL_DMAFIRST_Msk | CRYPTO_HMAC_CTL_FBOUT_Msk;
         ctx->first = 0;
     } else {
-        CRYPTO->HMAC_CTL = ctx->ctl | CRYPTO_HMAC_CTL_START_Msk |
-                           CRYPTO_HMAC_CTL_DMACSCAD_Msk;
+        CRYPTO->HMAC_CTL = ctx->ctl | CRYPTO_HMAC_CTL_START_Msk | CRYPTO_HMAC_CTL_DMACSCAD_Msk |
+                           CRYPTO_HMAC_CTL_FBIN_Msk | CRYPTO_HMAC_CTL_FBOUT_Msk;
     }
 
     return m3351_sha_wait_done(dmacnt);
@@ -317,13 +321,14 @@ int m3351_native_sha_finish(m3351_native_sha_ctx_t *ctx, uint8_t *output, size_t
 
     CRYPTO->HMAC_SADDR = (uint32_t)&ctx->buffer[0];
     CRYPTO->HMAC_DMACNT = ctx->buffer_len;
+    CRYPTO->HMAC_FBADDR = (uint32_t)&ctx->fdbk[0];
 
     if (ctx->first) {
         CRYPTO->HMAC_CTL = ctx->ctl | CRYPTO_HMAC_CTL_START_Msk |
                            CRYPTO_HMAC_CTL_DMALAST_Msk;
     } else {
-        CRYPTO->HMAC_CTL = ctx->ctl | CRYPTO_HMAC_CTL_START_Msk |
-                           CRYPTO_HMAC_CTL_DMACSCAD_Msk | CRYPTO_HMAC_CTL_DMALAST_Msk;
+        CRYPTO->HMAC_CTL = ctx->ctl | CRYPTO_HMAC_CTL_START_Msk | CRYPTO_HMAC_CTL_DMACSCAD_Msk |
+                           CRYPTO_HMAC_CTL_FBIN_Msk | CRYPTO_HMAC_CTL_DMALAST_Msk;
     }
 
     ret = m3351_sha_wait_done(ctx->buffer_len);

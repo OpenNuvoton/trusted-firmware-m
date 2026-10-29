@@ -7,6 +7,7 @@
 
 #include "m3351_crypto_driver.h"
 #include <string.h>
+#include "mbedtls/platform_util.h"
 
 static psa_status_t m3351_to_psa_status(int err)
 {
@@ -67,18 +68,10 @@ psa_status_t m3351_transparent_hash_clone(
     }
 
     /*
-     * M3351 single-instance hardware engine maintains intermediate hash state in
-     * internal registers without software context-switching.
-     * If full blocks have already been streamed to the hardware accelerator (first == 0),
-     * intermediate state cannot be cloned without hardware feedback, so return
-     * PSA_ERROR_NOT_SUPPORTED to prevent silent state corruption.
-     * If no full blocks have been streamed yet (first == 1), all state is in the software
-     * context buffer and can be safely cloned.
+     * The intermediate state of a context that has already streamed blocks
+     * to the engine is held in its feedback area (native_ctx.fdbk), so a
+     * plain copy yields an independent operation.
      */
-    if (!source_operation->native_ctx.first) {
-        return PSA_ERROR_NOT_SUPPORTED;
-    }
-
     target_operation->alg = source_operation->alg;
     int ret = m3351_native_sha_clone(&source_operation->native_ctx,
                                      &target_operation->native_ctx);
@@ -120,7 +113,7 @@ psa_status_t m3351_transparent_hash_finish(
         *hash_length = expected_len;
     }
 
-    memset(operation, 0, sizeof(m3351_hash_operation_t));
+    mbedtls_platform_zeroize(operation, sizeof(m3351_hash_operation_t));
     return m3351_to_psa_status(ret);
 }
 
@@ -128,7 +121,7 @@ psa_status_t m3351_transparent_hash_abort(
     m3351_hash_operation_t *operation)
 {
     if (operation != NULL) {
-        memset(operation, 0, sizeof(m3351_hash_operation_t));
+        mbedtls_platform_zeroize(operation, sizeof(m3351_hash_operation_t));
     }
     return PSA_SUCCESS;
 }

@@ -35,6 +35,17 @@ extern "C" {
 #define M3351_CRYPTO_ERR_HW      (-3)
 
 /**
+ * \brief Size of the SHA/HMAC DMA feedback area (HMAC_FBADDR), in words.
+ *
+ * In DMA cascade mode the engine writes its intermediate state to the
+ * feedback area after each block (FBOUT) and reloads it before the next one
+ * (FBIN), so every context keeps its own state and several multi-part hash
+ * operations can be interleaved on the single engine. SHA-256 uses 216 bytes;
+ * 88 words covers all SHA/HMAC modes.
+ */
+#define M3351_SHA_FDBK_WORDS     (88U)
+
+/**
  * \brief Native SHA context structure for M3351 hardware engine
  */
 typedef struct {
@@ -44,6 +55,7 @@ typedef struct {
     uint8_t is224;
     uint8_t reserved[2];
     __attribute__((aligned(4))) uint8_t buffer[M3351_SHA_BLOCK_SIZE];
+    __attribute__((aligned(4))) uint32_t fdbk[M3351_SHA_FDBK_WORDS];
 } m3351_native_sha_ctx_t;
 
 /**
