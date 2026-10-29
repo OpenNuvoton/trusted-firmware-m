@@ -13,6 +13,7 @@
 #include "boot_hal.h"
 #include "psa/crypto.h"
 #include "flash_map/flash_map.h"
+#include "mbedtls/platform_util.h"
 
 #define HUK_KDF_LABEL "NUVOTON_M3351_HUK_KDF_V1"
 
@@ -76,10 +77,10 @@ static int hmac_sha256(const uint8_t *key, size_t key_len,
 
 cleanup:
     /* Zeroize sensitive local buffers */
-    memset(k_ipad, 0, sizeof(k_ipad));
-    memset(k_opad, 0, sizeof(k_opad));
-    memset(buf, 0, sizeof(buf));
-    memset(inner_hash, 0, sizeof(inner_hash));
+    mbedtls_platform_zeroize(k_ipad, sizeof(k_ipad));
+    mbedtls_platform_zeroize(k_opad, sizeof(k_opad));
+    mbedtls_platform_zeroize(buf, sizeof(buf));
+    mbedtls_platform_zeroize(inner_hash, sizeof(inner_hash));
 
     return (status == PSA_SUCCESS) ? 0 : -1;
 }
@@ -109,8 +110,8 @@ int boot_platform_post_load(uint32_t image_id)
         }
 
         /* Wipe sensitive local copies */
-        memset(cdi, 0, sizeof(cdi));
-        memset(huk, 0, sizeof(huk));
+        mbedtls_platform_zeroize(cdi, sizeof(cdi));
+        mbedtls_platform_zeroize(huk, sizeof(huk));
     }
 
     return 0;

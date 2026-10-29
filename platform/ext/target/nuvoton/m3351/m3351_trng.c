@@ -9,6 +9,7 @@
 
 #include "NuMicro.h"
 #include "m3351_trng.h"
+#include "mbedtls/platform_util.h"
 
 #define TRNG_HEALTH_MSK   (TRNG_STS_ESSUT_Msk | TRNG_STS_ESRCT_Msk | TRNG_STS_ESAPT_Msk)
 #define TRNG_MODE_NRBG    (1UL << TRNG_CTL_MODE_Pos)
@@ -93,9 +94,9 @@ int32_t m3351_trng_read(uint8_t *out, size_t len)
     ret = 0;
 
 exit:
-    memset(blk, 0, sizeof(blk));
+    mbedtls_platform_zeroize(blk, sizeof(blk));
     if (ret != 0) {
-        memset(out, 0, len);
+        mbedtls_platform_zeroize(out, len);
     }
     return ret;
 }

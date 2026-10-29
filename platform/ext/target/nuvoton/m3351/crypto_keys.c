@@ -21,6 +21,7 @@
 #include "psa_manifest/pid.h"
 #include "tfm_builtin_key_loader.h"
 #include "region_defs.h"
+#include "mbedtls/platform_util.h"
 
 #define NUMBER_OF_ELEMENTS_OF(x) (sizeof(x) / sizeof(*x))
 #define MAPPED_TZ_NS_AGENT_DEFAULT_CLIENT_ID -0x3c000000
@@ -52,7 +53,7 @@ static void load_huk_from_sram(void)
         memcpy(s_huk_buf, (const void *)sram_huk, 32);
 
         /* Zeroize the SRAM location immediately */
-        memset((void *)sram_huk, 0, 32);
+        mbedtls_platform_zeroize((void *)sram_huk, 32);
 
         s_huk_loaded = true;
     }
@@ -98,10 +99,10 @@ static void hmac_sha256(const uint8_t *key, size_t key_len,
 #endif
 
     /* Zeroize sensitive local buffers */
-    memset(k_ipad, 0, sizeof(k_ipad));
-    memset(k_opad, 0, sizeof(k_opad));
-    memset(buf, 0, sizeof(buf));
-    memset(inner_hash, 0, sizeof(inner_hash));
+    mbedtls_platform_zeroize(k_ipad, sizeof(k_ipad));
+    mbedtls_platform_zeroize(k_opad, sizeof(k_opad));
+    mbedtls_platform_zeroize(buf, sizeof(buf));
+    mbedtls_platform_zeroize(inner_hash, sizeof(inner_hash));
 }
 
 static enum tfm_plat_err_t tfm_plat_get_huk(const void *ctx,
@@ -123,7 +124,7 @@ static enum tfm_plat_err_t tfm_plat_get_huk(const void *ctx,
 
 #ifndef TFM_PARTITION_INITIAL_ATTESTATION
     /* If attestation is disabled, we can zeroize s_huk_buf immediately */
-    memset(s_huk_buf, 0, sizeof(s_huk_buf));
+    mbedtls_platform_zeroize(s_huk_buf, sizeof(s_huk_buf));
 #endif
 
     *key_len = 32;
@@ -198,7 +199,7 @@ static enum tfm_plat_err_t derive_iak_scalar(const uint8_t *huk, uint8_t *d)
         }
     }
 
-    memset(d, 0, 32);
+    mbedtls_platform_zeroize(d, 32);
     return TFM_PLAT_ERR_SYSTEM_ERR;
 }
 
@@ -233,7 +234,7 @@ static enum tfm_plat_err_t tfm_plat_get_iak(const void *ctx,
     err = derive_iak_scalar(s_huk_buf, buf);
 
     /* Zeroize local copy of HUK now that all keys are derived */
-    memset(s_huk_buf, 0, sizeof(s_huk_buf));
+    mbedtls_platform_zeroize(s_huk_buf, sizeof(s_huk_buf));
 
     if (err != TFM_PLAT_ERR_SUCCESS) {
         return err;

@@ -8,6 +8,7 @@
 #include "m3351_crypto_driver.h"
 #include <string.h>
 #include <stdbool.h>
+#include "mbedtls/platform_util.h"
 
 static psa_status_t m3351_cipher_to_psa_status(int err)
 {
@@ -57,7 +58,7 @@ psa_status_t m3351_transparent_cipher_encrypt_setup(
         return PSA_ERROR_INVALID_ARGUMENT;
     }
 
-    memset(operation, 0, sizeof(m3351_cipher_operation_t));
+    mbedtls_platform_zeroize(operation, sizeof(m3351_cipher_operation_t));
     operation->alg = alg;
     operation->enc_dec = 1;
 
@@ -90,7 +91,7 @@ psa_status_t m3351_transparent_cipher_decrypt_setup(
         return PSA_ERROR_INVALID_ARGUMENT;
     }
 
-    memset(operation, 0, sizeof(m3351_cipher_operation_t));
+    mbedtls_platform_zeroize(operation, sizeof(m3351_cipher_operation_t));
     operation->alg = alg;
     operation->enc_dec = 0;
 
@@ -340,17 +341,17 @@ psa_status_t m3351_transparent_cipher_finish(
     *output_length = 0;
 
     if (operation->alg == PSA_ALG_CTR) {
-        memset(operation, 0, sizeof(m3351_cipher_operation_t));
+        mbedtls_platform_zeroize(operation, sizeof(m3351_cipher_operation_t));
         return PSA_SUCCESS;
     }
 
     if (operation->alg == PSA_ALG_ECB_NO_PADDING ||
         operation->alg == PSA_ALG_CBC_NO_PADDING) {
         if (operation->buffer_len != 0) {
-            memset(operation, 0, sizeof(m3351_cipher_operation_t));
+            mbedtls_platform_zeroize(operation, sizeof(m3351_cipher_operation_t));
             return PSA_ERROR_INVALID_ARGUMENT;
         }
-        memset(operation, 0, sizeof(m3351_cipher_operation_t));
+        mbedtls_platform_zeroize(operation, sizeof(m3351_cipher_operation_t));
         return PSA_SUCCESS;
     }
 
@@ -371,7 +372,7 @@ psa_status_t m3351_transparent_cipher_finish(
             int ret = m3351_native_aes_crypt_cbc(&operation->native_ctx, 1, 16,
                                                  operation->iv,
                                                  operation->buffer, output);
-            memset(operation, 0, sizeof(m3351_cipher_operation_t));
+            mbedtls_platform_zeroize(operation, sizeof(m3351_cipher_operation_t));
             if (ret != M3351_CRYPTO_SUCCESS) {
                 return m3351_cipher_to_psa_status(ret);
             }
@@ -380,7 +381,7 @@ psa_status_t m3351_transparent_cipher_finish(
         } else {
             /* Decryption */
             if (operation->buffer_len != 16) {
-                memset(operation, 0, sizeof(m3351_cipher_operation_t));
+                mbedtls_platform_zeroize(operation, sizeof(m3351_cipher_operation_t));
                 return PSA_ERROR_INVALID_ARGUMENT;
             }
 
@@ -389,21 +390,21 @@ psa_status_t m3351_transparent_cipher_finish(
                                                  operation->iv,
                                                  operation->buffer,
                                                  temp_block);
-            memset(operation, 0, sizeof(m3351_cipher_operation_t));
+            mbedtls_platform_zeroize(operation, sizeof(m3351_cipher_operation_t));
             if (ret != M3351_CRYPTO_SUCCESS) {
-                memset(temp_block, 0, sizeof(temp_block));
+                mbedtls_platform_zeroize(temp_block, sizeof(temp_block));
                 return m3351_cipher_to_psa_status(ret);
             }
 
             /* Validate PKCS#7 padding */
             uint8_t pad = temp_block[15];
             if (pad == 0 || pad > 16) {
-                memset(temp_block, 0, sizeof(temp_block));
+                mbedtls_platform_zeroize(temp_block, sizeof(temp_block));
                 return PSA_ERROR_INVALID_PADDING;
             }
             for (size_t i = 16 - pad; i < 16; i++) {
                 if (temp_block[i] != pad) {
-                    memset(temp_block, 0, sizeof(temp_block));
+                    mbedtls_platform_zeroize(temp_block, sizeof(temp_block));
                     return PSA_ERROR_INVALID_PADDING;
                 }
             }
@@ -411,22 +412,22 @@ psa_status_t m3351_transparent_cipher_finish(
             size_t plain_len = 16 - pad;
             if (plain_len > 0) {
                 if (output_size < plain_len) {
-                    memset(temp_block, 0, sizeof(temp_block));
+                    mbedtls_platform_zeroize(temp_block, sizeof(temp_block));
                     return PSA_ERROR_BUFFER_TOO_SMALL;
                 }
                 if (output == NULL) {
-                    memset(temp_block, 0, sizeof(temp_block));
+                    mbedtls_platform_zeroize(temp_block, sizeof(temp_block));
                     return PSA_ERROR_INVALID_ARGUMENT;
                 }
                 memcpy(output, temp_block, plain_len);
             }
             *output_length = plain_len;
-            memset(temp_block, 0, sizeof(temp_block));
+            mbedtls_platform_zeroize(temp_block, sizeof(temp_block));
             return PSA_SUCCESS;
         }
     }
 
-    memset(operation, 0, sizeof(m3351_cipher_operation_t));
+    mbedtls_platform_zeroize(operation, sizeof(m3351_cipher_operation_t));
     return PSA_ERROR_NOT_SUPPORTED;
 }
 
@@ -434,7 +435,7 @@ psa_status_t m3351_transparent_cipher_abort(
     m3351_cipher_operation_t *operation)
 {
     if (operation != NULL) {
-        memset(operation, 0, sizeof(m3351_cipher_operation_t));
+        mbedtls_platform_zeroize(operation, sizeof(m3351_cipher_operation_t));
     }
     return PSA_SUCCESS;
 }
